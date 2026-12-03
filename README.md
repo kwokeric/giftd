@@ -6,6 +6,14 @@
 
 giftd is a mobile web app for when you're stuck on a gift. It plays like a short game of 20 Questions: answer up to 12 tap-only questions about an adult in your life, and AI recommends three gifts, each with a photo, a price range and a shopping link.
 
+<p align="center">
+  <img src="docs/screenshots/1-landing.png" alt="Landing screen: pick the occasion" width="250">
+  &nbsp;
+  <img src="docs/screenshots/2-question.png" alt="A quiz question with tap-only answers" width="250">
+  &nbsp;
+  <img src="docs/screenshots/3-results.png" alt="Results: three gift picks with photos, prices and shop links" width="250">
+</p>
+
 ## What it's like
 
 The questions are meant to be fun to answer, with the joke in the answers:
