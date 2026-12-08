@@ -42,12 +42,13 @@ export const ANSWER_EMOJI: Record<string, Record<string, string>> = {
   busy: { slammed: "☕", burnout: "🫠", transition: "🧭", balanced: "😌", free: "🎨" },
   living: { own: "🏡", renting: "🔑", small: "📦", roommates: "🥡", family: "👨‍👩‍👧" },
   milestone: { new_home: "📦", new_baby: "👶", new_job: "💼", engaged: "💍", new_pet: "🐶", retired: "🏖️", nothing: "☕" },
+  diet: { anything: "🍽️", plant: "🌱", labels: "🔍", healthy: "🥗", sober: "🧃", sweet: "🍰" },
+  getting_around: { car: "🚗", transit: "🚆", bike: "🚲", walk: "🚶", flyer: "✈️", home: "🛋️" },
   mobility: { very: "⚡", garden: "🌻", grandkids: "👧", easy: "🧩", home: "🏠" },
 
   experience_type: { food: "🍷", class: "🏺", adventure: "🪂", show: "🎭", game: "🏟️", relax: "💆", getaway: "🏨" },
   consumable_type: { treats: "🍫", beverages: "☕", pantry: "🫒", bath: "🛁", flowers: "💐", subscription: "📬" },
   practical_area: { kitchen: "🔪", desk: "💻", on_the_go: "🚗", routine: "⏰", sleep: "🛏️", yard: "🌱" },
-  last_gift: { hit: "🏆", fine: "🙂", flop: "📉", regifted: "🎁", forgot: "🤔", first: "✨" },
 
   couple_stage: { new: "🦋", few_years: "☕", long: "💬", married: "💍", decades: "📟" },
   coworker_closeness: { secret_santa: "🎅", barely: "👋", friendly: "☕", close: "👯", boss: "👔" },

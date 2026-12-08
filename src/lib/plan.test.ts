@@ -86,7 +86,7 @@ describe("question plan", () => {
 
   it("alternates the AI's picks with fun and discovery questions", () => {
     const base = openers("friend", "30s");
-    const picks = ["free_time", "gift_form", "sentimental", "has_everything"];
+    const picks = ["free_time", "gift_form", "sentimental", "bougie"];
     const steps = ids(buildPlan("birthday", base, picks, seeded(7)));
     expect(steps).toHaveLength(picks.length + DISCOVERY + FUN);
     // useful, fun, useful (the checkpoint), then discovery, useful, useful
@@ -98,7 +98,7 @@ describe("question plan", () => {
 
   it("varies the extras between quizzes, so the whole bank gets asked over time", () => {
     const base = openers("friend", "30s");
-    const picks = ["free_time", "gift_form", "sentimental", "has_everything"];
+    const picks = ["free_time", "gift_form", "sentimental", "bougie"];
     const discovery = new Set<string>();
     const fun = new Set<string>();
     for (let seed = 0; seed < 80; seed++) {

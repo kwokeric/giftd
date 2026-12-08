@@ -606,6 +606,34 @@ export const BANK: Question[] = [
     priority: 7,
   },
   {
+    id: "diet",
+    text: "Any food rules to know about?",
+    options: o(
+      ["anything", "They'll eat anything, twice", "no food restrictions"],
+      ["plant", "Asks if it's vegan", "vegan or vegetarian"],
+      ["labels", "Reads every label first", "has food allergies or avoids gluten"],
+      ["healthy", "On a health kick. Again.", "eating healthy right now"],
+      ["sober", "Doesn't drink", "doesn't drink alcohol"],
+      ["sweet", "Dessert first, always", "big sweet tooth"],
+    ),
+    category: "lifestyle",
+    priority: 6,
+  },
+  {
+    id: "getting_around",
+    text: "How do they get around?",
+    options: o(
+      ["car", "Their car is basically a second home", "drives a lot"],
+      ["transit", "Train, headphones, zero eye contact", "takes public transit"],
+      ["bike", "Bike, rain or shine", "bikes most places"],
+      ["walk", "Walks everywhere and judges your parking", "walks most places"],
+      ["flyer", "Knows the airport better than their kitchen", "travels a lot for work"],
+      ["home", "They mostly don't", "rarely leaves home"],
+    ),
+    category: "lifestyle",
+    priority: 5,
+  },
+  {
     id: "mobility",
     text: "How do they spend most days?",
     options: o(
@@ -621,19 +649,6 @@ export const BANK: Question[] = [
   },
 
   // Gift style
-  {
-    id: "has_everything",
-    text: "What do they say when you ask what they want?",
-    options: o(
-      ["impossible", "\"Nothing, I'm good!\"", "impossible to shop for"],
-      ["mostly", "\"Hmm, I'll think about it\"", "has most things"],
-      ["basics", "\"Socks, I guess\"", "wants practical basics"],
-      ["specific", "One very specific thing they can't find", "wants something specific"],
-      ["wants", "They send you a list", "there's lots they'd want"],
-    ),
-    category: "gift_style",
-    priority: 9,
-  },
   {
     id: "bougie",
     text: "How bougie are they?",
@@ -747,20 +762,6 @@ export const BANK: Question[] = [
     ),
     category: "gift_style",
     priority: 4,
-  },
-  {
-    id: "last_gift",
-    text: "How did your last gift for them go? Be honest.",
-    options: o(
-      ["hit", "They still bring it up", "huge hit"],
-      ["fine", "\"Oh, thanks!\"", "it was fine"],
-      ["flop", "Haven't seen it since", "flopped"],
-      ["regifted", "I saw it at someone else's house", "they regifted it"],
-      ["forgot", "I honestly can't remember", "doesn't remember"],
-      ["first", "This is my first one", "first gift for them"],
-    ),
-    category: "gift_style",
-    priority: 5,
   },
   {
     id: "group_gift",
