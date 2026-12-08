@@ -27,8 +27,8 @@ The questions are meant to be fun to answer, with the joke in the answers:
 ## How it works
 
 1. **Three quick openers**: who it's for, roughly how old they are, and the budget. These load instantly.
-2. **A planned set of questions**: AI picks the questions that would most change the recommendations, from a hand-written bank of 60, in one go. A couple of just-for-fun personality questions ("How do they survive the zombie apocalypse?") and one random pick are mixed in, so every quiz is a little different. Follow-ups slot in by rule as you answer ("Halfway up a trail" → "What's their idea of a good sweat?"), so it can go deep on a topic, and the next question appears instantly.
-3. **Three gift picks**: after at most 12 questions, it recommends three gifts that fit the occasion and budget.
+2. **A planned set of questions**: AI picks the questions that would most change the recommendations, from a hand-written bank of 60, in one go. A just-for-fun personality question ("How do they survive the zombie apocalypse?") and one random pick are mixed in, so every quiz is a little different. Follow-ups slot in by rule as you answer ("Halfway up a trail" → "What's their idea of a good sweat?"), so it can go deep on a topic, and the next question appears instantly.
+3. **Three gift picks**: after 6 questions, it recommends three gifts that fit the occasion and budget. Answer 4 more to sharpen them.
 
 ## Design decisions
 

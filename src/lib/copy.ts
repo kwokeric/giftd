@@ -8,6 +8,11 @@ export const copy = {
   progress: (index: number, total: number) => `${index} of ${total}`,
   thinking: "Thinking…",
   resultTitle: "Here's what we'd get them",
+  // Checkpoint: the first picks come early, with an offer of a few more questions
+  sharpenPrompt: (n: number) => `Answer ${n} more question${n === 1 ? "" : "s"}`,
+  sharpen: "Sharpen these picks",
+  bonusProgress: (index: number, total: number) => `Bonus ${index} of ${total}`,
+  bonusKicker: "Sharpening your picks",
   kinds: {
     safe: "Safe bet",
     wildcard: "Wildcard",

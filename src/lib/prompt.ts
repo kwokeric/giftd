@@ -1,5 +1,5 @@
 import { impliedAnswer } from "./implied";
-import { DISCOVERY, FUN, MAX_ANSWERS, PLAN_MAX, PLAN_MIN } from "./plan";
+import { BONUS, CHECKPOINT, DISCOVERY, FUN, MAX_ANSWERS, PLAN_MAX, PLAN_MIN } from "./plan";
 import { ALL_QUESTIONS, getQuestion } from "./questions";
 import type { Answer, Occasion, Question } from "./types";
 import type { Gift, GiftKind } from "./schemas";
@@ -37,8 +37,8 @@ export const SYSTEM_PROMPT = `You run giftd, a quick quiz that helps someone in 
 - Return ${PLAN_MIN}–${PLAN_MAX} question IDs, only from the eligible IDs listed in the message, most useful first.
 - Pick the questions whose answers would most change which gifts you'd recommend for this person and occasion. Cover different ground (what they're into, personality, gift style) and skip near-duplicates.
 - Questions marked "follow-up" are added automatically after the answer that unlocks them, so they never appear in the eligible list. Planning a question that has follow-ups (like free_time) is a good way to go deep on a topic.
-- The app also mixes in ${DISCOVERY} other question at random for variety and ${FUN} "for fun" personality questions to keep it engaging, so you don't need to cover everything. Fun questions are never in the eligible list.
-- The whole quiz is at most ${MAX_ANSWERS} questions including the openers, and follow-ups count too, so don't plan more than you need.
+- The app also mixes in ${DISCOVERY} other question at random for variety and ${FUN} "for fun" personality question to keep it engaging, so you don't need to cover everything. Fun questions are never in the eligible list.
+- The first gift picks are shown after ${CHECKPOINT} answers including the openers, so your first 2 questions decide them: make those the most useful. The user can then answer up to ${BONUS} more to sharpen the picks. The whole quiz is at most ${MAX_ANSWERS} questions, and follow-ups count too, so don't plan more than you need.
 
 # Recommending gifts
 Return exactly 3 gifts: one "safe" (a reliable pick that clearly fits), one "wildcard" (surprising but well-matched), one "budget" (in the lower half of their budget).

@@ -4,7 +4,7 @@ import { BANK } from "./questions";
 import type { PlanStep } from "./schemas";
 import type { Answer, Occasion, PublicQuestion, Question } from "./types";
 
-export { MAX_ANSWERS, nextPlanned, planSequence } from "./plan-walk";
+export { BONUS, CHECKPOINT, MAX_ANSWERS, nextPlanned, planSequence } from "./plan-walk";
 
 /** Top-level questions the AI should plan (follow-ups are added on top, up to MAX_ANSWERS). */
 export const PLAN_MIN = 4;
@@ -16,13 +16,14 @@ export const PLAN_MAX = 6;
  */
 export const DISCOVERY = 1;
 /** Fun personality questions added to every plan, for engagement (see Question.fun). */
-export const FUN = 2;
+export const FUN = 1;
 /**
- * Where the extras go, as positions in the final plan, so the quiz alternates useful and fun:
- * useful, fun, useful, discovery, useful, fun, then the rest of the AI's picks.
+ * Where the extras go, as positions in the final plan: useful, fun, useful, discovery, then the
+ * rest of the AI's picks. After the 3 openers, that puts the fun question before the checkpoint
+ * (it makes the short first pass feel like a quiz) and discovery first in the bonus round.
  */
 const DISCOVERY_AT = [3];
-const FUN_AT = [1, 5];
+const FUN_AT = [1];
 
 export const toPublic = (q: Question): PublicQuestion => ({
   id: q.id,

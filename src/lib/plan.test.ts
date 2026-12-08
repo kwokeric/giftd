@@ -89,10 +89,9 @@ describe("question plan", () => {
     const picks = ["free_time", "gift_form", "sentimental", "has_everything"];
     const steps = ids(buildPlan("birthday", base, picks, seeded(7)));
     expect(steps).toHaveLength(picks.length + DISCOVERY + FUN);
-    // useful, fun, useful, discovery, useful, fun, useful
-    expect([steps[0], steps[2], steps[4], steps[6]]).toEqual(picks);
+    // useful, fun, useful (the checkpoint), then discovery, useful, useful
+    expect([steps[0], steps[2], steps[4], steps[5]]).toEqual(picks);
     expect(getQuestion(steps[1])?.fun).toBe(true);
-    expect(getQuestion(steps[5])?.fun).toBe(true);
     expect(getQuestion(steps[3])?.fun).toBeFalsy();
     expect(picks).not.toContain(steps[3]);
   });
@@ -105,7 +104,7 @@ describe("question plan", () => {
     for (let seed = 0; seed < 80; seed++) {
       const steps = ids(buildPlan("birthday", base, picks, seeded(seed)));
       discovery.add(steps[3]);
-      fun.add(steps[1]).add(steps[5]);
+      fun.add(steps[1]);
     }
     expect(discovery.size).toBeGreaterThan(15);
     expect(discovery).toContain("pets");

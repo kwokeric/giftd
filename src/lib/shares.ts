@@ -10,7 +10,8 @@ export const ShareRecord = z.object({
   v: z.literal(1),
   occasion: Occasion,
   relationship: z.enum(RELATIONSHIPS).nullable(),
-  answers: z.array(AnswerSchema).max(MAX_ANSWERS),
+  // Not MAX_ANSWERS: links saved when quizzes ran to 12 questions must still open.
+  answers: z.array(AnswerSchema).max(Math.max(MAX_ANSWERS, 12)),
   gifts: z.array(Gift).length(3),
   createdAt: z.string(),
 });

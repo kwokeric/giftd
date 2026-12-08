@@ -6,7 +6,7 @@ import { copy } from "@/lib/copy";
 import { OCCASION_OPTIONS, defaultOccasion } from "@/lib/occasion";
 import type { GiftKind, PlanStep, SignedGift, TurnResponse } from "@/lib/schemas";
 import { impliedAnswer } from "@/lib/implied";
-import { MAX_ANSWERS, nextPlanned, planSequence } from "@/lib/plan-walk";
+import { CHECKPOINT, MAX_ANSWERS, nextPlanned, planSequence } from "@/lib/plan-walk";
 import { OCCASIONS } from "@/lib/types";
 import type { Answer, Occasion, PublicQuestion, Relationship } from "@/lib/types";
 import { PhraseLoader } from "./loaders";
@@ -35,6 +35,7 @@ type View =
       shareId: string | null;
     }
   | { kind: "error"; message: string; answers: Answer[] };
+type ResultView = Extract<View, { kind: "result" }>;
 
 function errorMessage(status: number): string {
   if (status === 429) return copy.errors.rateLimited;
@@ -93,6 +94,8 @@ type Saved = {
   /** The question shown for each answer, so Back can return to it. */
   history: PublicQuestion[];
   view: Extract<View, { kind: "question" | "result" }>;
+  /** The first picks, kept while the user answers bonus questions so Back can return to them. */
+  checkpoint?: ResultView | null;
 };
 
 let savedCache: Saved | null | undefined;
@@ -152,6 +155,7 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     null,
   );
   const [view, setView] = useState<View>(saved?.view ?? { kind: "landing" });
+  const [checkpoint, setCheckpoint] = useState<ResultView | null>(saved?.checkpoint ?? null);
   const plan = planState && planState.key === planKey(occasion, answers) ? planState.steps : null;
 
   // Mark the exit animation as played...
@@ -185,11 +189,10 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
   // Saved progress is cleared only by start() and restart(), never here: on first load the fresh
   // landing screen renders before the saved copy is read, and must not wipe it.
   useEffect(() => {
-    if (view.kind === "question" && !view.busy) writeSaved({ v: 3, occasion, answers, plan, planKey: planState?.key, history, view });
-    else if (view.kind === "result") {
-      writeSaved({ v: 3, occasion, answers, plan, planKey: planState?.key, history, view: { ...view, rerolling: null, rerollError: null } });
-    }
-  }, [view, answers, history, plan, planState, occasion]);
+    const base = { v: 3 as const, occasion, answers, plan, planKey: planState?.key, history, checkpoint };
+    if (view.kind === "question" && !view.busy) writeSaved({ ...base, view });
+    else if (view.kind === "result") writeSaved({ ...base, view: { ...view, rerolling: null, rerollError: null } });
+  }, [view, answers, history, plan, planState, occasion, checkpoint]);
 
   async function postTurn(body: object): Promise<TurnResponse | { error: number }> {
     try {
@@ -243,6 +246,7 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     if ("error" in data) {
       setView({ kind: "error", message: errorMessage(data.error), answers: nextAnswers });
     } else if (data.type === "result") {
+      setCheckpoint(null);
       setView({
         kind: "result",
         resultId: data.resultId,
@@ -261,13 +265,14 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     position < openers.length && impliedAnswer(occasion, a.questionId) !== undefined;
   const impliedCount = openers.filter((q) => impliedAnswer(occasion, q.id)).length;
   /**
-   * Questions the user will see in total: the shown openers plus the plan (and the follow-ups
-   * their answers unlocked so far). Before there's a plan, the most it could be.
+   * Answers the whole quiz will have: the openers plus the plan (and the follow-ups the answers
+   * unlocked so far). Before there's a plan, the most it could be.
    */
-  const totalShown =
-    openers.length -
-    impliedCount +
-    (plan ? Math.min(planSequence(plan, answers).length, MAX_ANSWERS - openers.length) : MAX_ANSWERS - openers.length);
+  const planTotal = Math.min(openers.length + (plan ? planSequence(plan, answers).length : MAX_ANSWERS), MAX_ANSWERS);
+  /** Questions the user will see before the first picks (skipped openers don't count). */
+  const totalShown = Math.min(planTotal, CHECKPOINT) - impliedCount;
+  /** Bonus questions after the first picks; on the first picks, how many the user is offered. */
+  const bonusTotal = planTotal - CHECKPOINT;
   /** Position among the questions the user actually sees (skipped openers before it don't count). */
   const shownIndex = (index: number) =>
     index - openers.slice(0, index - 1).filter((q) => impliedAnswer(occasion, q.id)).length;
@@ -307,11 +312,12 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     const afterMs = leaveDuration(visibleOptions(view.question, answers).length - 1);
     if (next.length === openers.length) return afterBudget(view, next, optionId, afterMs);
     const upcoming = next.length < openers.length ? openers[next.length] : plan ? nextPlanned(plan, next) : null;
-    if (upcoming) {
+    // The checkpoint: show the first picks, with an offer to answer a few more.
+    if (upcoming && next.length !== CHECKPOINT) {
       setView({ ...view, pickedId: optionId, busy: true, then: { next: { kind: "question", question: upcoming, index: next.length + 1 }, afterMs } });
       return;
     }
-    // Last planned question: pick the gifts. The answers leave as usual, then the status lines
+    // Last question (or the checkpoint): pick the gifts. The answers leave as usual, then the status lines
     // run until the gifts arrive (if they arrive first, they replace this screen directly).
     setView({ ...view, pickedId: optionId, busy: true, then: { next: { kind: "thinking" }, afterMs } });
     void fetchResult(next);
@@ -320,6 +326,11 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
   /** Return to the previous question with its old answer highlighted; tapping any answer moves on. */
   function back() {
     if (view.kind !== "question" || view.busy) return;
+    // From the first bonus question, back goes to the picks it came from.
+    if (answers.length === CHECKPOINT && checkpoint) {
+      setView(checkpoint);
+      return;
+    }
     // Step over answers the occasion filled in: the user never saw those questions.
     let a = answers;
     let h = history;
@@ -376,6 +387,15 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     });
   }
 
+  /** At the checkpoint: keep the first picks (for Back) and go on to the bonus questions. */
+  function sharpen() {
+    if (view.kind !== "result" || !plan) return;
+    const first = nextPlanned(plan, answers);
+    if (!first) return;
+    setCheckpoint({ ...view, rerolling: null, rerollError: null });
+    setView({ kind: "question", question: first, index: answers.length + 1 });
+  }
+
   function flash(message: string) {
     setNotice(message);
     setTimeout(() => setNotice((n) => (n === message ? null : n)), 2500);
@@ -420,6 +440,7 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     setHistory([]);
     setPlanState(null);
     setWaiting(null);
+    setCheckpoint(null);
     setView({ kind: "landing" });
   }
 
@@ -468,6 +489,7 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
         const options = visibleOptions(view.question, answers);
         // Long answer lists get a tighter layout so they still fit on a phone screen.
         const compact = options.length > 5;
+        const bonus = view.index > CHECKPOINT;
         // No screen fade here: the header stays put between questions; only the question and
         // its answers animate in.
         return (
@@ -483,15 +505,30 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
                 <BackIcon />
               </button>
             }
-            right={<Pill>{copy.progress(shownIndex(view.index), totalShown)}</Pill>}
+            right={
+              <Pill>
+                {bonus
+                  ? copy.bonusProgress(view.index - CHECKPOINT, bonusTotal)
+                  : copy.progress(shownIndex(view.index), totalShown)}
+              </Pill>
+            }
           />
-          <Progress index={shownIndex(view.index)} total={totalShown} />
-          <h1
-            className={`${view.busy ? "question-leave" : "question-enter"} mt-8 ${compact ? "text-[32px]" : "text-[38px]"} leading-[1.08] font-extrabold tracking-[-0.035em]`}
+          {bonus ? (
+            <Progress index={view.index - CHECKPOINT} total={bonusTotal} bonus />
+          ) : (
+            <Progress index={shownIndex(view.index)} total={totalShown} />
+          )}
+          <div
+            className={`${view.busy ? "question-leave" : "question-enter"} ${bonus ? "mt-7" : "mt-8"}`}
             style={view.busy ? ({ "--leave": `${view.then?.afterMs ?? leaveDuration(options.length - 1)}ms` } as CSSProperties) : undefined}
           >
-            {view.question.text}
-          </h1>
+            {bonus && (
+              <p className="mb-2 text-xs font-extrabold tracking-[0.08em] text-kicker uppercase">{copy.bonusKicker}</p>
+            )}
+            <h1 className={`${compact ? "text-[32px]" : "text-[38px]"} leading-[1.08] font-extrabold tracking-[-0.035em]`}>
+              {view.question.text}
+            </h1>
+          </div>
           <div className={`mt-auto flex flex-col pt-6 ${compact ? "gap-2" : "gap-3"}`}>
             {options.map((o, i) => {
               const on = view.pickedId === o.id;
@@ -590,16 +627,41 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
               />
             ))}
           </GiftTiles>
-          <div className="mt-4">
-            <button
-              onClick={() => void shareResult()}
-              disabled={shareStatus === "busy" || view.rerolling !== null}
-              className={endButton}
-            >
-              <ShareIcon />
-              {shareStatus === "busy" ? copy.sharing : copy.share}
-            </button>
-          </div>
+          {answers.length === CHECKPOINT && bonusTotal > 0 ? (
+            // The checkpoint: these picks came early, so offer a few more questions.
+            <div className="glass mt-4 flex flex-col gap-2.5 rounded-[22px] p-3.5">
+              <p className="mx-1 text-sm font-semibold text-body">{copy.sharpenPrompt(bonusTotal)}</p>
+              <div className="flex gap-2">
+                <button
+                  onClick={sharpen}
+                  disabled={view.rerolling !== null}
+                  className="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-solid px-4 text-[15px] font-extrabold text-solid-fg transition-transform active:scale-[0.99] disabled:opacity-60"
+                >
+                  {copy.sharpen}
+                  <ArrowIcon />
+                </button>
+                <button
+                  onClick={() => void shareResult()}
+                  disabled={shareStatus === "busy" || view.rerolling !== null}
+                  aria-label={shareStatus === "busy" ? copy.sharing : copy.share}
+                  className="glass flex size-13 shrink-0 items-center justify-center rounded-2xl disabled:opacity-60"
+                >
+                  <ShareIcon />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4">
+              <button
+                onClick={() => void shareResult()}
+                disabled={shareStatus === "busy" || view.rerolling !== null}
+                className={endButton}
+              >
+                <ShareIcon />
+                {shareStatus === "busy" ? copy.sharing : copy.share}
+              </button>
+            </div>
+          )}
           <p aria-live="polite" className="mt-2 h-5 text-center text-sm font-semibold text-kicker">
             {shareStatus === "error" ? copy.shareFailed : notice}
           </p>
@@ -658,17 +720,17 @@ function leaveDuration(leavers: number): number {
   return LEAVE_MS + leaveStep(leavers) * Math.max(leavers - 1, 0);
 }
 
-function Progress({ index, total }: { index: number; total: number }) {
+function Progress({ index, total, bonus }: { index: number; total: number; bonus?: boolean }) {
   return (
     <div
       role="progressbar"
-      aria-label="Quiz progress"
+      aria-label={bonus ? "Bonus questions" : "Quiz progress"}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={index}
       className="mt-5 h-1 overflow-hidden rounded-full bg-track"
     >
-      <div className="h-full rounded-full bg-bar transition-[width] duration-300" style={{ width: `${(index / total) * 100}%` }} />
+      <div className={`h-full rounded-full transition-[width] duration-300 ${bonus ? "bg-kicker" : "bg-bar"}`} style={{ width: `${(index / total) * 100}%` }} />
     </div>
   );
 }

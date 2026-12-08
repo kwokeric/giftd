@@ -2,7 +2,11 @@
 import type { PlanStep } from "./schemas";
 import type { Answer, PublicQuestion } from "./types";
 
-export const MAX_ANSWERS = 12;
+/** Answers (openers included) before the first picks are shown. */
+export const CHECKPOINT = 6;
+/** Extra questions offered after the first picks, to sharpen them. */
+export const BONUS = 4;
+export const MAX_ANSWERS = CHECKPOINT + BONUS;
 
 /**
  * The questions to ask, in order, given the plan and the answers so far: each planned question,
