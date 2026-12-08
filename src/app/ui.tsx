@@ -29,10 +29,6 @@ export function Header({ left, right, logoHref }: { left?: ReactNode; right?: Re
   );
 }
 
-export function Pill({ children }: { children: ReactNode }) {
-  return <span className="glass rounded-full px-3.5 py-2 min-w-[5.75rem] text-center text-sm font-semibold tabular-nums">{children}</span>;
-}
-
 const UNSPLASH_URL = "https://unsplash.com/?utm_source=giftd&utm_medium=referral";
 
 /** Shown when a gift has no photo: an emoji for its category on the kind's color. */
