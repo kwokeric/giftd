@@ -18,6 +18,7 @@
   --outline: rgba(255, 255, 255, 0.25);
   --track: rgba(255, 255, 255, 0.14);
   --bar: #80cae2; /* progress bar, logo dot */
+  --sheet: #231c40; /* bottom sheets: solid, so text stays readable over the dimmed screen */
   --orb-1: #ff4fa3;
   --orb-1-opacity: 0.5;
   --orb-2: #6a5cff;
@@ -41,6 +42,7 @@
     --outline: rgba(27, 21, 48, 0.2);
     --track: rgba(27, 21, 48, 0.12);
     --bar: #80cae2;
+    --sheet: #ffffff;
     --orb-1: #ff9cc9;
     --orb-1-opacity: 0.7;
     --orb-2: #a99bff;
@@ -317,5 +319,30 @@ body {
 @keyframes loader-spin {
   to {
     rotate: 360deg;
+  }
+}
+
+/* Bottom sheet (a modal <dialog>): solid panel over a dimmed screen, sliding up as it opens. */
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--outline);
+  border-bottom: 0;
+  box-shadow: 0 -16px 50px rgba(0, 0, 0, 0.35);
+  max-height: 90svh;
+}
+.sheet::backdrop {
+  background: rgba(10, 7, 22, 0.62);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: sheet-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .sheet[open]::backdrop {
+    animation: screen-in 260ms ease-out both;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
   }
 }

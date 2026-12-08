@@ -2,11 +2,18 @@
 import type { PlanStep } from "./schemas";
 import type { Answer, PublicQuestion } from "./types";
 
-/** Answers (openers included) before the first picks are shown. */
-export const CHECKPOINT = 6;
-/** Extra questions offered after the first picks, to sharpen them. */
-export const BONUS = 4;
-export const MAX_ANSWERS = CHECKPOINT + BONUS;
+/**
+ * Quiz lengths the user can pick (answers, openers included). The first is the default; after
+ * its picks, the results offer the next one to sharpen them.
+ */
+export const LENGTHS = [6, 9, 12] as const;
+export const DEFAULT_LENGTH = LENGTHS[0];
+export const MAX_ANSWERS = LENGTHS[LENGTHS.length - 1];
+
+/** The next longer quiz length after n answers, or null at the longest. */
+export function nextLength(n: number): number | null {
+  return LENGTHS.find((l) => l > n) ?? null;
+}
 
 /**
  * The questions to ask, in order, given the plan and the answers so far: each planned question,

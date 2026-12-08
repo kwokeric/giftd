@@ -4,11 +4,11 @@ import { BANK } from "./questions";
 import type { PlanStep } from "./schemas";
 import type { Answer, Occasion, PublicQuestion, Question } from "./types";
 
-export { BONUS, CHECKPOINT, MAX_ANSWERS, nextPlanned, planSequence } from "./plan-walk";
+export { DEFAULT_LENGTH, LENGTHS, MAX_ANSWERS, nextPlanned, planSequence } from "./plan-walk";
 
 /** Top-level questions the AI should plan (follow-ups are added on top, up to MAX_ANSWERS). */
-export const PLAN_MIN = 4;
-export const PLAN_MAX = 6;
+export const PLAN_MIN = 5;
+export const PLAN_MAX = 7;
 /**
  * Extra questions the server adds at random on top of the AI's picks. The AI reliably picks the
  * same strong questions, so without these the rest of the bank (pets, reading, music...) would
@@ -19,8 +19,8 @@ export const DISCOVERY = 1;
 export const FUN = 1;
 /**
  * Where the extras go, as positions in the final plan: useful, fun, useful, discovery, then the
- * rest of the AI's picks. After the 3 openers, that puts the fun question before the checkpoint
- * (it makes the short first pass feel like a quiz) and discovery first in the bonus round.
+ * rest of the AI's picks. After the 3 openers, that puts the fun question inside the default
+ * 6-question quiz (it makes a short quiz feel like a quiz) and discovery right after it.
  */
 const DISCOVERY_AT = [3];
 const FUN_AT = [1];

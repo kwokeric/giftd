@@ -35,8 +35,8 @@ function seeded(seed: number) {
 describe("question plan", () => {
   it("keeps the AI's order and drops ineligible, repeated and follow-up picks", () => {
     const base = openers("friend", "30s");
-    const steps = buildPlan("birthday", base, ["pets", "kid_interest", "pets", "active_type", "free_time", "humor", "travel"]);
-    expect(ids(steps)).toEqual(["pets", "free_time", "humor", "travel"]);
+    const steps = buildPlan("birthday", base, ["pets", "kid_interest", "pets", "active_type", "free_time", "humor", "travel", "reader"]);
+    expect(ids(steps)).toEqual(["pets", "free_time", "humor", "travel", "reader"]);
   });
 
   it("tops up from priority order when the AI gives too few (or nothing)", () => {
@@ -58,11 +58,11 @@ describe("question plan", () => {
 
   it("asks follow-ups right after their question, and only for the matching answer", () => {
     const base = openers("friend", "20s");
-    const steps = buildPlan("birthday", base, ["free_time", "pets", "humor", "travel"]);
+    const steps = buildPlan("birthday", base, ["free_time", "pets", "humor", "travel", "reader"]);
     const gamer = walk(steps, base, { free_time: "media", media_type: "games" });
-    expect(gamer.slice(3).map((a) => a.questionId)).toEqual(["free_time", "media_type", "gaming_platform", "pets", "humor", "travel"]);
+    expect(gamer.slice(3).map((a) => a.questionId)).toEqual(["free_time", "media_type", "gaming_platform", "pets", "humor", "travel", "reader"]);
     const cook = walk(steps, base, { free_time: "cooking" });
-    expect(cook.slice(3).map((a) => a.questionId)).toEqual(["free_time", "cooking_type", "pets", "humor", "travel"]);
+    expect(cook.slice(3).map((a) => a.questionId)).toEqual(["free_time", "cooking_type", "pets", "humor", "travel", "reader"]);
   });
 
   it("leads from style to clothes, and asks about size only for sized things", () => {
@@ -86,11 +86,11 @@ describe("question plan", () => {
 
   it("alternates the AI's picks with fun and discovery questions", () => {
     const base = openers("friend", "30s");
-    const picks = ["free_time", "gift_form", "sentimental", "bougie"];
+    const picks = ["free_time", "gift_form", "sentimental", "bougie", "reader"];
     const steps = ids(buildPlan("birthday", base, picks, seeded(7)));
     expect(steps).toHaveLength(picks.length + DISCOVERY + FUN);
-    // useful, fun, useful (the checkpoint), then discovery, useful, useful
-    expect([steps[0], steps[2], steps[4], steps[5]]).toEqual(picks);
+    // useful, fun, useful (the 6th answer: a quick quiz ends here), then discovery and the rest
+    expect([steps[0], steps[2], steps[4], steps[5], steps[6]]).toEqual(picks);
     expect(getQuestion(steps[1])?.fun).toBe(true);
     expect(getQuestion(steps[3])?.fun).toBeFalsy();
     expect(picks).not.toContain(steps[3]);

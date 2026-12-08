@@ -11,8 +11,12 @@ export const copy = {
   // Checkpoint: the first picks come early, with an offer of a few more questions
   sharpenPrompt: (n: number) => `Answer ${n} more question${n === 1 ? "" : "s"}`,
   sharpen: "Sharpen these picks",
-  bonusProgress: (index: number, total: number) => `Bonus ${index} of ${total}`,
-  bonusKicker: "Sharpening your picks",
+  // Tapping the question counter: pick how many questions (see LENGTHS)
+  changeLength: "Change how many questions",
+  lengthTitle: "How spot-on should the picks be?",
+  lengthNames: { 6: "Quick", 9: "Sharper", 12: "Spot-on" } as Record<number, string>,
+  lengthCount: (n: number) => `${n} questions`,
+  done: "Done",
   kinds: {
     safe: "Safe bet",
     wildcard: "Wildcard",

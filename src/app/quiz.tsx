@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { copy } from "@/lib/copy";
 import { OCCASION_OPTIONS, defaultOccasion } from "@/lib/occasion";
 import type { GiftKind, PlanStep, SignedGift, TurnResponse } from "@/lib/schemas";
 import { impliedAnswer } from "@/lib/implied";
-import { CHECKPOINT, MAX_ANSWERS, nextPlanned, planSequence } from "@/lib/plan-walk";
+import { DEFAULT_LENGTH, LENGTHS, MAX_ANSWERS, nextLength, nextPlanned, planSequence } from "@/lib/plan-walk";
 import { OCCASIONS } from "@/lib/types";
 import type { Answer, Occasion, PublicQuestion, Relationship } from "@/lib/types";
 import { PhraseLoader } from "./loaders";
-import { ArrowIcon, BackIcon, CheckIcon, GiftCard, GiftTiles, Header, Pill, RetryIcon, SCREEN, ShareIcon } from "./ui";
+import { ArrowIcon, BackIcon, CheckIcon, ChevronDownIcon, GiftCard, GiftTiles, Header, RetryIcon, SCREEN, ShareIcon } from "./ui";
 
 type View =
   | { kind: "landing" }
@@ -36,6 +36,8 @@ type View =
     }
   | { kind: "error"; message: string; answers: Answer[] };
 type ResultView = Extract<View, { kind: "result" }>;
+/** Picks the user chose to sharpen: the results, and how many answers they came from. */
+type Checkpoint = { view: ResultView; at: number };
 
 function errorMessage(status: number): string {
   if (status === 429) return copy.errors.rateLimited;
@@ -94,8 +96,10 @@ type Saved = {
   /** The question shown for each answer, so Back can return to it. */
   history: PublicQuestion[];
   view: Extract<View, { kind: "question" | "result" }>;
-  /** The first picks, kept while the user answers bonus questions so Back can return to them. */
-  checkpoint?: ResultView | null;
+  /** How many questions the user chose (see LENGTHS). */
+  length?: number;
+  /** Picks shown before the user chose to sharpen them, so Back can return to them. */
+  checkpoint?: Checkpoint | null;
 };
 
 let savedCache: Saved | null | undefined;
@@ -155,7 +159,10 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     null,
   );
   const [view, setView] = useState<View>(saved?.view ?? { kind: "landing" });
-  const [checkpoint, setCheckpoint] = useState<ResultView | null>(saved?.checkpoint ?? null);
+  const [length, setLength] = useState<number>(saved?.length ?? DEFAULT_LENGTH);
+  const [checkpoint, setCheckpoint] = useState<Checkpoint | null>(saved?.checkpoint?.view ? saved.checkpoint : null);
+  // The question-count sheet: the length being picked while it's open, null when closed.
+  const [lengthDraft, setLengthDraft] = useState<number | null>(null);
   const plan = planState && planState.key === planKey(occasion, answers) ? planState.steps : null;
 
   // Mark the exit animation as played...
@@ -189,10 +196,10 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
   // Saved progress is cleared only by start() and restart(), never here: on first load the fresh
   // landing screen renders before the saved copy is read, and must not wipe it.
   useEffect(() => {
-    const base = { v: 3 as const, occasion, answers, plan, planKey: planState?.key, history, checkpoint };
+    const base = { v: 3 as const, occasion, answers, plan, planKey: planState?.key, history, length, checkpoint };
     if (view.kind === "question" && !view.busy) writeSaved({ ...base, view });
     else if (view.kind === "result") writeSaved({ ...base, view: { ...view, rerolling: null, rerollError: null } });
-  }, [view, answers, history, plan, planState, occasion, checkpoint]);
+  }, [view, answers, history, plan, planState, occasion, length, checkpoint]);
 
   async function postTurn(body: object): Promise<TurnResponse | { error: number }> {
     try {
@@ -269,10 +276,10 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
    * unlocked so far). Before there's a plan, the most it could be.
    */
   const planTotal = Math.min(openers.length + (plan ? planSequence(plan, answers).length : MAX_ANSWERS), MAX_ANSWERS);
-  /** Questions the user will see before the first picks (skipped openers don't count). */
-  const totalShown = Math.min(planTotal, CHECKPOINT) - impliedCount;
-  /** Bonus questions after the first picks; on the first picks, how many the user is offered. */
-  const bonusTotal = planTotal - CHECKPOINT;
+  /** Questions the user will see in the length they chose (skipped openers don't count). */
+  const totalShown = Math.min(planTotal, length) - impliedCount;
+  /** On the results: how many more questions sharpening them would ask (0 = nothing to offer). */
+  const sharpenCount = Math.max(Math.min(nextLength(answers.length) ?? 0, planTotal) - answers.length, 0);
   /** Position among the questions the user actually sees (skipped openers before it don't count). */
   const shownIndex = (index: number) =>
     index - openers.slice(0, index - 1).filter((q) => impliedAnswer(occasion, q.id)).length;
@@ -293,6 +300,8 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
 
   function start() {
     writeSaved(null);
+    setLength(DEFAULT_LENGTH);
+    setCheckpoint(null);
     const { a, h } = fillImplied([], []);
     setAnswers(a);
     setHistory(h);
@@ -312,12 +321,12 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     const afterMs = leaveDuration(visibleOptions(view.question, answers).length - 1);
     if (next.length === openers.length) return afterBudget(view, next, optionId, afterMs);
     const upcoming = next.length < openers.length ? openers[next.length] : plan ? nextPlanned(plan, next) : null;
-    // The checkpoint: show the first picks, with an offer to answer a few more.
-    if (upcoming && next.length !== CHECKPOINT) {
+    // Stop at the length the user chose (they can sharpen the picks from there).
+    if (upcoming && next.length < length) {
       setView({ ...view, pickedId: optionId, busy: true, then: { next: { kind: "question", question: upcoming, index: next.length + 1 }, afterMs } });
       return;
     }
-    // Last question (or the checkpoint): pick the gifts. The answers leave as usual, then the status lines
+    // Last question: pick the gifts. The answers leave as usual, then the status lines
     // run until the gifts arrive (if they arrive first, they replace this screen directly).
     setView({ ...view, pickedId: optionId, busy: true, then: { next: { kind: "thinking" }, afterMs } });
     void fetchResult(next);
@@ -326,9 +335,10 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
   /** Return to the previous question with its old answer highlighted; tapping any answer moves on. */
   function back() {
     if (view.kind !== "question" || view.busy) return;
-    // From the first bonus question, back goes to the picks it came from.
-    if (answers.length === CHECKPOINT && checkpoint) {
-      setView(checkpoint);
+    // From the first question after sharpening, back goes to the picks it came from.
+    if (checkpoint && answers.length === checkpoint.at) {
+      setLength(checkpoint.at);
+      setView(checkpoint.view);
       return;
     }
     // Step over answers the occasion filled in: the user never saw those questions.
@@ -387,12 +397,14 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     });
   }
 
-  /** At the checkpoint: keep the first picks (for Back) and go on to the bonus questions. */
+  /** From the results: keep these picks (for Back) and ask up to the next quiz length. */
   function sharpen() {
-    if (view.kind !== "result" || !plan) return;
+    const longer = nextLength(answers.length);
+    if (view.kind !== "result" || !plan || !longer) return;
     const first = nextPlanned(plan, answers);
     if (!first) return;
-    setCheckpoint({ ...view, rerolling: null, rerollError: null });
+    setCheckpoint({ view: { ...view, rerolling: null, rerollError: null }, at: answers.length });
+    setLength(longer);
     setView({ kind: "question", question: first, index: answers.length + 1 });
   }
 
@@ -440,7 +452,9 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     setHistory([]);
     setPlanState(null);
     setWaiting(null);
+    setLength(DEFAULT_LENGTH);
     setCheckpoint(null);
+    setLengthDraft(null);
     setView({ kind: "landing" });
   }
 
@@ -489,7 +503,6 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
         const options = visibleOptions(view.question, answers);
         // Long answer lists get a tighter layout so they still fit on a phone screen.
         const compact = options.length > 5;
-        const bonus = view.index > CHECKPOINT;
         // No screen fade here: the header stays put between questions; only the question and
         // its answers animate in.
         return (
@@ -506,29 +519,26 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
               </button>
             }
             right={
-              <Pill>
-                {bonus
-                  ? copy.bonusProgress(view.index - CHECKPOINT, bonusTotal)
-                  : copy.progress(shownIndex(view.index), totalShown)}
-              </Pill>
+              // The counter doubles as the way to ask more (or fewer) questions.
+              <button
+                onClick={() => setLengthDraft(length)}
+                disabled={view.busy}
+                aria-haspopup="dialog"
+                aria-label={`${copy.progress(shownIndex(view.index), totalShown)}. ${copy.changeLength}`}
+                className="glass flex min-w-[5.75rem] items-center justify-center gap-1 rounded-full py-2 pr-2.5 pl-3.5 text-sm font-semibold tabular-nums"
+              >
+                {copy.progress(shownIndex(view.index), totalShown)}
+                <ChevronDownIcon />
+              </button>
             }
           />
-          {bonus ? (
-            <Progress index={view.index - CHECKPOINT} total={bonusTotal} bonus />
-          ) : (
-            <Progress index={shownIndex(view.index)} total={totalShown} />
-          )}
-          <div
-            className={`${view.busy ? "question-leave" : "question-enter"} ${bonus ? "mt-7" : "mt-8"}`}
+          <Progress index={shownIndex(view.index)} total={totalShown} />
+          <h1
+            className={`${view.busy ? "question-leave" : "question-enter"} mt-8 ${compact ? "text-[32px]" : "text-[38px]"} leading-[1.08] font-extrabold tracking-[-0.035em]`}
             style={view.busy ? ({ "--leave": `${view.then?.afterMs ?? leaveDuration(options.length - 1)}ms` } as CSSProperties) : undefined}
           >
-            {bonus && (
-              <p className="mb-2 text-xs font-extrabold tracking-[0.08em] text-kicker uppercase">{copy.bonusKicker}</p>
-            )}
-            <h1 className={`${compact ? "text-[32px]" : "text-[38px]"} leading-[1.08] font-extrabold tracking-[-0.035em]`}>
-              {view.question.text}
-            </h1>
-          </div>
+            {view.question.text}
+          </h1>
           <div className={`mt-auto flex flex-col pt-6 ${compact ? "gap-2" : "gap-3"}`}>
             {options.map((o, i) => {
               const on = view.pickedId === o.id;
@@ -568,6 +578,17 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
               );
             })}
           </div>
+          <LengthSheet
+            value={lengthDraft}
+            // A length already reached can't be picked: those questions are behind them.
+            minLength={view.index}
+            onChange={setLengthDraft}
+            onDone={() => {
+              if (lengthDraft !== null) setLength(lengthDraft);
+              setLengthDraft(null);
+            }}
+            onCancel={() => setLengthDraft(null)}
+          />
           {/* No visible loading text: the leaving answers are the loading state. */}
           <p aria-live="polite" className="sr-only">
             {view.busy ? copy.thinking : ""}
@@ -627,10 +648,10 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
               />
             ))}
           </GiftTiles>
-          {answers.length === CHECKPOINT && bonusTotal > 0 ? (
-            // The checkpoint: these picks came early, so offer a few more questions.
+          {sharpenCount > 0 ? (
+            // Shorter quiz than the longest: offer a few more questions to sharpen the picks.
             <div className="glass mt-4 flex flex-col gap-2.5 rounded-[22px] p-3.5">
-              <p className="mx-1 text-sm font-semibold text-body">{copy.sharpenPrompt(bonusTotal)}</p>
+              <p className="mx-1 text-sm font-semibold text-body">{copy.sharpenPrompt(sharpenCount)}</p>
               <div className="flex gap-2">
                 <button
                   onClick={sharpen}
@@ -720,17 +741,102 @@ function leaveDuration(leavers: number): number {
   return LEAVE_MS + leaveStep(leavers) * Math.max(leavers - 1, 0);
 }
 
-function Progress({ index, total, bonus }: { index: number; total: number; bonus?: boolean }) {
+function Progress({ index, total }: { index: number; total: number }) {
   return (
     <div
       role="progressbar"
-      aria-label={bonus ? "Bonus questions" : "Quiz progress"}
+      aria-label="Quiz progress"
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={index}
       className="mt-5 h-1 overflow-hidden rounded-full bg-track"
     >
-      <div className={`h-full rounded-full transition-[width] duration-300 ${bonus ? "bg-kicker" : "bg-bar"}`} style={{ width: `${(index / total) * 100}%` }} />
+      <div className="h-full rounded-full bg-bar transition-[width] duration-300" style={{ width: `${(index / total) * 100}%` }} />
     </div>
+  );
+}
+
+/**
+ * Bottom sheet for picking how many questions to answer: more questions, sharper picks. Opened
+ * from the question counter. value is the length being picked, or null when closed.
+ */
+function LengthSheet({
+  value,
+  minLength,
+  onChange,
+  onDone,
+  onCancel,
+}: {
+  value: number | null;
+  minLength: number;
+  onChange: (length: number) => void;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const open = value !== null;
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="length-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+      // A tap on the dimmed backdrop lands on the dialog itself: close without changing anything.
+      onClick={(e) => e.target === e.currentTarget && onCancel()}
+      className="sheet fixed inset-x-0 top-auto bottom-0 mx-auto w-full max-w-md rounded-t-[28px] p-0 text-foreground"
+    >
+      <div className="flex flex-col gap-3 px-6 pt-3 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))]">
+        <div aria-hidden="true" className="h-1.5 w-10 self-center rounded-full bg-track" />
+        <h2 id="length-title" className="mt-2 mb-1 text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
+          {copy.lengthTitle}
+        </h2>
+        <div role="radiogroup" aria-labelledby="length-title" className="flex flex-col gap-2.5">
+          {LENGTHS.map((n) => {
+            const on = value === n;
+            const disabled = n < minLength;
+            return (
+              <label
+                key={n}
+                className={`flex min-h-15 cursor-pointer items-center gap-3.5 rounded-[18px] px-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-bar ${
+                  on ? "border-2 border-kicker" : "border border-outline"
+                } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="quiz-length"
+                  value={n}
+                  checked={on}
+                  disabled={disabled}
+                  onChange={() => onChange(n)}
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`flex size-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-kicker" : "border-outline"}`}
+                >
+                  {on && <span className="size-2.5 rounded-full bg-kicker" />}
+                </span>
+                <span className="flex-1 text-base font-extrabold">{copy.lengthNames[n]}</span>
+                <span className="text-sm font-bold text-muted">{copy.lengthCount(n)}</span>
+              </label>
+            );
+          })}
+        </div>
+        <button
+          onClick={onDone}
+          className="mt-1.5 min-h-13 rounded-[20px] bg-solid text-[15px] font-extrabold text-solid-fg transition-transform active:scale-[0.99]"
+        >
+          {copy.done}
+        </button>
+      </div>
+    </dialog>
   );
 }
