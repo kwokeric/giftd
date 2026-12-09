@@ -13,8 +13,8 @@ export const copy = {
   sharpen: "Sharpen these picks",
   // Tapping the question counter: pick how many questions (see LENGTHS)
   changeLength: "Change how many questions",
-  lengthTitle: "How spot-on should the picks be?",
-  lengthNames: { 6: "Quick", 9: "Sharper", 12: "Spot-on" } as Record<number, string>,
+  lengthTitle: "How accurate should the picks be?",
+  lengthNames: { 6: "Quick", 9: "Sharper", 12: "Accurate" } as Record<number, string>,
   lengthCount: (n: number) => `${n} questions`,
   done: "Done",
   kinds: {
