@@ -821,15 +821,23 @@ function LengthSheet({
 /** Height of one number in the length wheel, in px (the wheel shows three). */
 const WHEEL_ITEM = 36;
 const TOAST_MS = 1400;
+/** The numbers above and below show only while scrolling, and hide this long after it stops. */
+const WHEEL_IDLE_MS = 500;
 
 /**
  * "[6] questions": a number you scroll (or arrow-key) from min to MAX_ANSWERS, snapping to each.
- * Landing on a named length (Quick, Sharper, Accurate) shows its name in a small toast.
+ * Landing on a named length (Quick, Sharper, Accurate) shows its name in a small toast. At rest
+ * only the chosen number shows, with carets above and below it; the other numbers replace them
+ * while scrolling.
  */
 function LengthWheel({ value, min, onChange }: { value: number; min: number; onChange: (n: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [toast, setToast] = useState<{ name: string; key: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [scrolling, setScrolling] = useState(false);
+  const idleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Set while the wheel moves itself to its starting value, so that doesn't count as scrolling.
+  const settling = useRef(false);
   const nums = Array.from({ length: MAX_ANSWERS - min + 1 }, (_, i) => min + i);
   const clamped = Math.min(Math.max(value, min), MAX_ANSWERS);
 
@@ -838,6 +846,7 @@ function LengthWheel({ value, min, onChange }: { value: number; min: number; onC
     const el = ref.current;
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!smooth && el.scrollTop !== (n - min) * WHEEL_ITEM) settling.current = true;
     el.scrollTo({ top: (n - min) * WHEEL_ITEM, behavior: smooth && !reduce ? "smooth" : "auto" });
   };
   // Start on the current value. A frame later, so a wheel in a just-opened sheet is visible.
@@ -847,11 +856,24 @@ function LengthWheel({ value, min, onChange }: { value: number; min: number; onC
     // Only on mount: after that the scroll position is the source of truth.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(idleTimer.current);
+    },
+    [],
+  );
 
   function onScroll() {
     const el = ref.current;
     if (!el) return;
+    if (settling.current) {
+      settling.current = false;
+      return;
+    }
+    setScrolling(true);
+    clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => setScrolling(false), WHEEL_IDLE_MS);
     const n = Math.min(Math.max(min + Math.round(el.scrollTop / WHEEL_ITEM), min), MAX_ANSWERS);
     if (n === clamped) return;
     onChange(n);
@@ -875,6 +897,19 @@ function LengthWheel({ value, min, onChange }: { value: number; min: number; onC
     <>
       <div className="relative w-12 shrink-0" style={{ height: WHEEL_ITEM * 3 }}>
         <div aria-hidden="true" className="wheel-mark glass absolute inset-x-0 rounded-xl" style={{ top: WHEEL_ITEM, height: WHEEL_ITEM }} />
+        {/* Carets hint that it scrolls (only toward numbers that exist); hidden while scrolling. */}
+        {(["up", "down"] as const).map((dir) => (
+          <span
+            key={dir}
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 flex justify-center text-muted transition-opacity duration-200 ${
+              scrolling || (dir === "up" ? clamped <= min : clamped >= MAX_ANSWERS) ? "opacity-0" : ""
+            } ${dir === "up" ? "rotate-180" : ""}`}
+            style={dir === "up" ? { top: WHEEL_ITEM - 18 } : { top: WHEEL_ITEM * 2 + 4 }}
+          >
+            <ChevronDownIcon />
+          </span>
+        ))}
         <div
           ref={ref}
           role="spinbutton"
@@ -893,7 +928,9 @@ function LengthWheel({ value, min, onChange }: { value: number; min: number; onC
             <div
               key={n}
               onClick={() => scrollTo(n, true)}
-              className={`snap-center text-[26px] font-extrabold tabular-nums transition-colors ${n === clamped ? "text-foreground" : "text-muted"}`}
+              className={`snap-center text-[26px] font-extrabold tabular-nums transition-[color,opacity] duration-200 ${
+                n === clamped ? "text-foreground" : `text-muted ${scrolling ? "" : "opacity-0"}`
+              }`}
               style={{ height: WHEEL_ITEM, lineHeight: `${WHEEL_ITEM}px` }}
             >
               {n}
