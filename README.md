@@ -13,7 +13,7 @@ giftd is a mobile web app for when you're stuck on a gift. It plays like a short
   &nbsp;
   <img src="docs/screenshots/3-length.png" alt="Tapping the question counter: scroll to pick 6 to 12 questions" width="200">
   &nbsp;
-  <img src="docs/screenshots/4-results.png" alt="Results: three gift picks with photos, prices and shop links" width="200">
+  <img src="docs/screenshots/4-results.png" alt="Results: three gift picks with photos, prices and shop links, plus an offer to answer 3 more questions" width="200">
 </p>
 
 ## What it's like
