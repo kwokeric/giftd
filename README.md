@@ -11,7 +11,7 @@ giftd is a mobile web app for when you're stuck on a gift. It plays like a short
   &nbsp;
   <img src="docs/screenshots/2-question.png" alt="A quiz question with tap-only answers and the question counter" width="200">
   &nbsp;
-  <img src="docs/screenshots/3-length.png" alt="Tapping the question counter: pick Quick, Sharper or Accurate" width="200">
+  <img src="docs/screenshots/3-length.png" alt="Tapping the question counter: scroll to pick 6 to 12 questions" width="200">
   &nbsp;
   <img src="docs/screenshots/4-results.png" alt="Results: three gift picks with photos, prices and shop links" width="200">
 </p>
@@ -30,7 +30,7 @@ The questions are meant to be fun to answer, with the joke in the answers:
 
 1. **Three quick openers**: who it's for, roughly how old they are, and the budget. These load instantly.
 2. **A planned set of questions**: AI picks the questions that would most change the recommendations, from a hand-written bank of 60, in one go. A just-for-fun personality question ("How do they survive the zombie apocalypse?") and one random pick are mixed in, so every quiz is a little different. Follow-ups slot in by rule as you answer ("Halfway up a trail" → "What's their idea of a good sweat?"), so it can go deep on a topic, and the next question appears instantly.
-3. **Three gift picks**: after 6 questions, it recommends three gifts that fit the occasion and budget. Tap the question counter to go for 9 or 12 questions instead, or answer 3 more from the results to sharpen the picks.
+3. **Three gift picks**: after 6 questions, it recommends three gifts that fit the occasion and budget. Scroll the number on the first page (or tap the question counter) to pick anywhere from 6 to 12 questions, or answer 3 more from the results to sharpen the picks.
 
 ## Design decisions
 

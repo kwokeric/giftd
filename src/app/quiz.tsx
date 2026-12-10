@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { copy } from "@/lib/copy";
 import { OCCASION_OPTIONS, defaultOccasion } from "@/lib/occasion";
 import type { GiftKind, PlanStep, SignedGift, TurnResponse } from "@/lib/schemas";
 import { impliedAnswer } from "@/lib/implied";
-import { DEFAULT_LENGTH, LENGTHS, MAX_ANSWERS, nextLength, nextPlanned, planSequence } from "@/lib/plan-walk";
+import { DEFAULT_LENGTH, MAX_ANSWERS, MIN_LENGTH, nextPlanned, planSequence, sharpenTo } from "@/lib/plan-walk";
 import { OCCASIONS } from "@/lib/types";
 import type { Answer, Occasion, PublicQuestion, Relationship } from "@/lib/types";
 import { PhraseLoader } from "./loaders";
@@ -96,7 +96,7 @@ type Saved = {
   /** The question shown for each answer, so Back can return to it. */
   history: PublicQuestion[];
   view: Extract<View, { kind: "question" | "result" }>;
-  /** How many questions the user chose (see LENGTHS). */
+  /** How many questions the user chose (MIN_LENGTH to MAX_ANSWERS). */
   length?: number;
   /** Picks shown before the user chose to sharpen them, so Back can return to them. */
   checkpoint?: Checkpoint | null;
@@ -279,7 +279,7 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
   /** Questions the user will see in the length they chose (skipped openers don't count). */
   const totalShown = Math.min(planTotal, length) - impliedCount;
   /** On the results: how many more questions sharpening them would ask (0 = nothing to offer). */
-  const sharpenCount = Math.max(Math.min(nextLength(answers.length) ?? 0, planTotal) - answers.length, 0);
+  const sharpenCount = Math.max(Math.min(sharpenTo(answers.length) ?? 0, planTotal) - answers.length, 0);
   /** Position among the questions the user actually sees (skipped openers before it don't count). */
   const shownIndex = (index: number) =>
     index - openers.slice(0, index - 1).filter((q) => impliedAnswer(occasion, q.id)).length;
@@ -300,7 +300,7 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
 
   function start() {
     writeSaved(null);
-    setLength(DEFAULT_LENGTH);
+    // length is what the wheel on the landing screen shows.
     setCheckpoint(null);
     const { a, h } = fillImplied([], []);
     setAnswers(a);
@@ -397,9 +397,9 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
     });
   }
 
-  /** From the results: keep these picks (for Back) and ask up to the next quiz length. */
+  /** From the results: keep these picks (for Back) and ask a few more questions. */
   function sharpen() {
-    const longer = nextLength(answers.length);
+    const longer = sharpenTo(answers.length);
     if (view.kind !== "result" || !plan || !longer) return;
     const first = nextPlanned(plan, answers);
     if (!first) return;
@@ -471,7 +471,12 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
           >
             {copy.tagline}
           </h1>
-          <p className="mt-11 text-sm font-semibold text-muted">{copy.occasionPrompt}</p>
+          {/* "in [6] questions": scroll the number for a longer, sharper quiz. */}
+          <div className="mt-1 flex items-center gap-2.5 text-[22px] font-bold tracking-[-0.02em] text-muted">
+            <span>{copy.lengthIn}</span>
+            <LengthWheel value={length} min={MIN_LENGTH} onChange={setLength} />
+          </div>
+          <p className="mt-8 text-sm font-semibold text-muted">{copy.occasionPrompt}</p>
           <div className="mt-3.5 flex flex-wrap gap-2">
             {OCCASION_OPTIONS.map((o) => {
               const on = occasion === o.id;
@@ -581,7 +586,7 @@ function QuizFlow({ openers, saved }: { openers: PublicQuestion[]; saved: Saved 
           <LengthSheet
             value={lengthDraft}
             // A length already reached can't be picked: those questions are behind them.
-            minLength={view.index}
+            minLength={Math.max(MIN_LENGTH, view.index)}
             onChange={setLengthDraft}
             onDone={() => {
               if (lengthDraft !== null) setLength(lengthDraft);
@@ -798,37 +803,9 @@ function LengthSheet({
         <h2 id="length-title" className="mt-2 mb-1 text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
           {copy.lengthTitle}
         </h2>
-        <div role="radiogroup" aria-labelledby="length-title" className="flex flex-col gap-2.5">
-          {LENGTHS.map((n) => {
-            const on = value === n;
-            const disabled = n < minLength;
-            return (
-              <label
-                key={n}
-                className={`flex min-h-15 cursor-pointer items-center gap-3.5 rounded-[18px] px-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-bar ${
-                  on ? "border-2 border-kicker" : "border border-outline"
-                } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="quiz-length"
-                  value={n}
-                  checked={on}
-                  disabled={disabled}
-                  onChange={() => onChange(n)}
-                  className="sr-only"
-                />
-                <span
-                  aria-hidden="true"
-                  className={`flex size-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-kicker" : "border-outline"}`}
-                >
-                  {on && <span className="size-2.5 rounded-full bg-kicker" />}
-                </span>
-                <span className="flex-1 text-base font-extrabold">{copy.lengthNames[n]}</span>
-                <span className="text-sm font-bold text-muted">{copy.lengthCount(n)}</span>
-              </label>
-            );
-          })}
+        <div className="flex items-center gap-2.5 text-lg font-bold text-muted">
+          {/* Mounted only while open: the wheel needs to be visible to scroll to its value. */}
+          {open && <LengthWheel value={value} min={minLength} onChange={onChange} />}
         </div>
         <button
           onClick={onDone}
@@ -838,5 +815,101 @@ function LengthSheet({
         </button>
       </div>
     </dialog>
+  );
+}
+
+/** Height of one number in the length wheel, in px (the wheel shows three). */
+const WHEEL_ITEM = 36;
+const TOAST_MS = 1400;
+
+/**
+ * "[6] questions": a number you scroll (or arrow-key) from min to MAX_ANSWERS, snapping to each.
+ * Landing on a named length (Quick, Sharper, Accurate) shows its name in a small toast.
+ */
+function LengthWheel({ value, min, onChange }: { value: number; min: number; onChange: (n: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [toast, setToast] = useState<{ name: string; key: number } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const nums = Array.from({ length: MAX_ANSWERS - min + 1 }, (_, i) => min + i);
+  const clamped = Math.min(Math.max(value, min), MAX_ANSWERS);
+
+  /** Scrolls the wheel so n is in the middle (onScroll then reports it). */
+  const scrollTo = (n: number, smooth: boolean) => {
+    const el = ref.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: (n - min) * WHEEL_ITEM, behavior: smooth && !reduce ? "smooth" : "auto" });
+  };
+  // Start on the current value. A frame later, so a wheel in a just-opened sheet is visible.
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => scrollTo(clamped, false));
+    return () => cancelAnimationFrame(raf);
+    // Only on mount: after that the scroll position is the source of truth.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function onScroll() {
+    const el = ref.current;
+    if (!el) return;
+    const n = Math.min(Math.max(min + Math.round(el.scrollTop / WHEEL_ITEM), min), MAX_ANSWERS);
+    if (n === clamped) return;
+    onChange(n);
+    const name = copy.lengthNames[n];
+    if (name) {
+      clearTimeout(timer.current);
+      setToast({ name, key: Date.now() });
+      timer.current = setTimeout(() => setToast(null), TOAST_MS);
+    }
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    const next =
+      e.key === "ArrowUp" ? clamped - 1 : e.key === "ArrowDown" ? clamped + 1 : e.key === "Home" ? min : e.key === "End" ? MAX_ANSWERS : null;
+    if (next === null) return;
+    e.preventDefault();
+    scrollTo(Math.min(Math.max(next, min), MAX_ANSWERS), true);
+  }
+
+  return (
+    <>
+      <div className="relative w-12 shrink-0" style={{ height: WHEEL_ITEM * 3 }}>
+        <div aria-hidden="true" className="wheel-mark glass absolute inset-x-0 rounded-xl" style={{ top: WHEEL_ITEM, height: WHEEL_ITEM }} />
+        <div
+          ref={ref}
+          role="spinbutton"
+          tabIndex={0}
+          aria-label={copy.lengthLabel}
+          aria-valuemin={min}
+          aria-valuemax={MAX_ANSWERS}
+          aria-valuenow={clamped}
+          aria-valuetext={`${clamped} ${copy.lengthUnit}`}
+          onScroll={onScroll}
+          onKeyDown={onKeyDown}
+          className="wheel relative h-full snap-y snap-mandatory overflow-y-scroll rounded-xl text-center"
+        >
+          <div style={{ height: WHEEL_ITEM }} />
+          {nums.map((n) => (
+            <div
+              key={n}
+              onClick={() => scrollTo(n, true)}
+              className={`snap-center text-[26px] font-extrabold tabular-nums transition-colors ${n === clamped ? "text-foreground" : "text-muted"}`}
+              style={{ height: WHEEL_ITEM, lineHeight: `${WHEEL_ITEM}px` }}
+            >
+              {n}
+            </div>
+          ))}
+          <div style={{ height: WHEEL_ITEM }} />
+        </div>
+      </div>
+      <span>{copy.lengthUnit}</span>
+      <span aria-live="polite" className="min-w-0">
+        {toast && (
+          <span key={toast.key} className="length-toast inline-block rounded-full bg-solid px-3 py-1 text-sm font-extrabold tracking-normal text-solid-fg">
+            {toast.name}
+          </span>
+        )}
+      </span>
+    </>
   );
 }

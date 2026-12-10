@@ -4,7 +4,7 @@ import { BANK } from "./questions";
 import type { PlanStep } from "./schemas";
 import type { Answer, Occasion, PublicQuestion, Question } from "./types";
 
-export { DEFAULT_LENGTH, LENGTHS, MAX_ANSWERS, nextPlanned, planSequence } from "./plan-walk";
+export { DEFAULT_LENGTH, MAX_ANSWERS, MIN_LENGTH, nextPlanned, planSequence } from "./plan-walk";
 
 /** Top-level questions the AI should plan (follow-ups are added on top, up to MAX_ANSWERS). */
 export const PLAN_MIN = 5;

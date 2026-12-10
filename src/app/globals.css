@@ -346,3 +346,57 @@ body {
     transform: translateY(100%);
   }
 }
+
+/* The length wheel ("in [6] questions"): a scroll-snapped column of numbers, the ones above and
+   below the middle fading out. */
+.wheel {
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+/* The glass box behind the middle number vanishes on the solid sheet: tint it there. */
+.sheet .wheel-mark {
+  background: var(--track);
+}
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+.wheel:focus-visible {
+  outline: 2px solid var(--bar);
+  outline-offset: 2px;
+}
+/* Its toast (Quick, Sharper, Accurate) pops in, holds, then fades. */
+.length-toast {
+  animation: length-toast 1400ms ease both;
+}
+@keyframes length-toast {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .length-toast {
+    animation-name: length-toast-pop;
+  }
+}
+@keyframes length-toast-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+  12%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}

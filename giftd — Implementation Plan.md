@@ -6,7 +6,7 @@
 
 A mobile-first web app that asks **up to 12** adaptive questions about the person you're shopping for and recommends 3 gifts. It works year-round, for any occasion.
 
-- **How it plays:** like 20 Questions / Akinator, but shorter. The first 3 questions are fixed. After that, an AI plans the rest in one go from a curated [question bank](giftd%20—%20Question%20Bank.md), based on the occasion and the opening answers. Follow-up questions are added by fixed rules as answers come in, so the questions appear instantly. The picks show after 6 questions by default; tapping the question counter picks Quick (6), Sharper (9) or Accurate (12), and the results offer 3 more questions to sharpen them. The AI writes the gift picks, not the questions.
+- **How it plays:** like 20 Questions / Akinator, but shorter. The first 3 questions are fixed. After that, an AI plans the rest in one go from a curated [question bank](giftd%20—%20Question%20Bank.md), based on the occasion and the opening answers. Follow-up questions are added by fixed rules as answers come in, so the questions appear instantly. The picks show after 6 questions by default; the user can pick any length from 6 to 12 by scrolling the number on the first page ("in [6] questions") or from the question counter, with a small toast naming 6, 9 and 12 Quick, Sharper and Accurate. The results offer 3 more questions to sharpen them, up to 12. The AI writes the gift picks, not the questions.
 - **Occasions:** birthday, holiday, anniversary, Valentine's, Mother's/Father's Day, graduation, wedding, housewarming, thank-you, just because. Picked on the landing page (not one of the quiz questions) and defaulted from the calendar, e.g. "Holiday" in December and "Valentine's" in early February.
 - **Voice:** funny like a friend who knows the person: specific, recognizable behavior ("Groans when they sit down", "Do they order the same thing every time?"), not hype labels. The jokes go in the questions; options stay plain; the gifts are genuinely good. One voice, no tone toggle. See the bank's Voice section.
 - **Output:** 3 picks (safe bet, wildcard, budget option), each with a price range and a shopping link. No explanation blurb: the cards stay short. Recipients are adults (20+).
@@ -179,7 +179,7 @@ Zod enforces every limit above on the way in, and the server checks every `quest
 
 1. Plan 5–7 questions, only from the eligible IDs listed in the message, most useful first.
 2. Pick the questions whose answers would most change which gifts you'd recommend. Cover different ground and skip near-duplicates.
-3. Follow-ups are added automatically after the answers that unlock them; planning a question with follow-ups is the way to go deep on a topic. The app mixes in 1 more at random and 1 for-fun question, whose answer is a light signal. By default the picks come after 6 answers, so the first 2 planned questions matter most; the user can choose 9 or 12. The whole quiz is at most 12 questions.
+3. Follow-ups are added automatically after the answers that unlock them; planning a question with follow-ups is the way to go deep on a topic. The app mixes in 1 more at random and 1 for-fun question, whose answer is a light signal. By default the picks come after 6 answers, so the first 2 planned questions matter most; the user can choose up to 12. The whole quiz is at most 12 questions.
 
 **Picking gifts**
 

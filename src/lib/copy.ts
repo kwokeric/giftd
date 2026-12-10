@@ -11,11 +11,15 @@ export const copy = {
   // Checkpoint: the first picks come early, with an offer of a few more questions
   sharpenPrompt: (n: number) => `Answer ${n} more question${n === 1 ? "" : "s"}`,
   sharpen: "Sharpen these picks",
-  // Tapping the question counter: pick how many questions (see LENGTHS)
+  // Picking how many questions (6 to 12): the scroll wheel under the tagline, and the sheet the
+  // question counter opens
+  lengthIn: "in",
+  lengthUnit: "questions",
+  lengthLabel: "Number of questions",
   changeLength: "Change how many questions",
   lengthTitle: "How accurate should the picks be?",
+  // Toast when the wheel lands on one of these
   lengthNames: { 6: "Quick", 9: "Sharper", 12: "Accurate" } as Record<number, string>,
-  lengthCount: (n: number) => `${n} questions`,
   done: "Done",
   kinds: {
     safe: "Safe bet",

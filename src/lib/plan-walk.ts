@@ -2,17 +2,16 @@
 import type { PlanStep } from "./schemas";
 import type { Answer, PublicQuestion } from "./types";
 
-/**
- * Quiz lengths the user can pick (answers, openers included). The first is the default; after
- * its picks, the results offer the next one to sharpen them.
- */
-export const LENGTHS = [6, 9, 12] as const;
-export const DEFAULT_LENGTH = LENGTHS[0];
-export const MAX_ANSWERS = LENGTHS[LENGTHS.length - 1];
+/** Quiz lengths the user can pick (answers, openers included): any number in this range. */
+export const MIN_LENGTH = 6;
+export const MAX_ANSWERS = 12;
+export const DEFAULT_LENGTH = MIN_LENGTH;
+/** From the results, sharpening the picks asks this many more questions (up to MAX_ANSWERS). */
+export const SHARPEN_STEP = 3;
 
-/** The next longer quiz length after n answers, or null at the longest. */
-export function nextLength(n: number): number | null {
-  return LENGTHS.find((l) => l > n) ?? null;
+/** The quiz length sharpening goes to after n answers, or null when n is already the longest. */
+export function sharpenTo(n: number): number | null {
+  return n < MAX_ANSWERS ? Math.min(n + SHARPEN_STEP, MAX_ANSWERS) : null;
 }
 
 /**
