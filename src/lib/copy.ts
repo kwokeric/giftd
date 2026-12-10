@@ -19,7 +19,7 @@ export const copy = {
   changeLength: "Change how many questions",
   lengthTitle: "How accurate should the picks be?",
   // Toast when the wheel lands on one of these
-  lengthNames: { 6: "Quick", 9: "Sharper", 12: "Accurate" } as Record<number, string>,
+  lengthNames: { 6: "Quick", 9: "Sharper", 12: "Spot on!" } as Record<number, string>,
   done: "Done",
   kinds: {
     safe: "Safe bet",

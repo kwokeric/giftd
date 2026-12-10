@@ -803,7 +803,7 @@ function LengthSheet({
         <h2 id="length-title" className="mt-2 mb-1 text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
           {copy.lengthTitle}
         </h2>
-        <div className="flex items-center gap-2.5 text-lg font-bold text-muted">
+        <div className="flex items-center justify-center gap-2.5 text-lg font-bold text-muted">
           {/* Mounted only while open: the wheel needs to be visible to scroll to its value. */}
           {open && <LengthWheel value={value} min={minLength} onChange={onChange} />}
         </div>
@@ -826,7 +826,7 @@ const WHEEL_IDLE_MS = 500;
 
 /**
  * "[6] questions": a number you scroll (or arrow-key) from min to MAX_ANSWERS, snapping to each.
- * Landing on a named length (Quick, Sharper, Accurate) shows its name in a small toast. At rest
+ * Landing on a named length (Quick, Sharper, Spot on!) shows its name in a small toast. At rest
  * only the chosen number shows, with carets above and below it; the other numbers replace them
  * while scrolling.
  */
@@ -940,9 +940,10 @@ function LengthWheel({ value, min, onChange }: { value: number; min: number; onC
         </div>
       </div>
       <span>{copy.lengthUnit}</span>
-      <span aria-live="polite" className="min-w-0">
+      {/* Takes no width, so the toast never shifts the row (the sheet centers it). */}
+      <span aria-live="polite" className="relative w-0 self-center">
         {toast && (
-          <span key={toast.key} className="length-toast inline-block rounded-full bg-solid px-3 py-1 text-sm font-extrabold tracking-normal text-solid-fg">
+          <span key={toast.key} className="length-toast absolute top-1/2 left-0 -translate-y-1/2 rounded-full whitespace-nowrap bg-solid px-3 py-1 text-sm font-extrabold tracking-normal text-solid-fg">
             {toast.name}
           </span>
         )}

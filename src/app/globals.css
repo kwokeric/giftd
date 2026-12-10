@@ -365,7 +365,7 @@ body {
   outline: 2px solid var(--bar);
   outline-offset: 2px;
 }
-/* Its toast (Quick, Sharper, Accurate) pops in, holds, then fades. */
+/* Its toast (Quick, Sharper, Spot on!) pops in, holds, then fades. */
 .length-toast {
   animation: length-toast 1400ms ease both;
 }
